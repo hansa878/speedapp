@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "168003295418",
+    "project_id": "speedgoapp-2b812",
+    "storage_bucket": "speedgoapp-2b812.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:168003295418:android:f3c932679c31520d558a83",
+        "android_client_info": {
+          "package_name": "com.app.speedgo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCg8EVAEIBblh4YA62ilUgjuU5tNCZUnHw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
