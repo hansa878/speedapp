@@ -1,4 +1,4 @@
-name: speedapp
+name: speedgo
 description: "A new Flutter project."
 publish_to: 'none'
 
@@ -32,6 +32,7 @@ dependencies:
   # Utilities
   url_launcher: ^6.3.0
   permission_handler: ^12.0.1  # latest version check kar lo
+  shared_preferences: ^2.2.1 
 
 
 dev_dependencies:

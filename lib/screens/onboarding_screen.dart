@@ -1,11 +1,22 @@
 import 'package:flutter/material.dart';
-import 'login_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'auth_wrapper.dart';
 
 class OnboardingScreen extends StatelessWidget {
+  Future<void> _completeOnboarding(BuildContext context) async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool("isFirstTime", false);
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => AuthWrapper()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white, // background fix
+      backgroundColor: Colors.white,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -28,12 +39,7 @@ class OnboardingScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 TextButton(
-                  onPressed: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (_) => LoginScreen()),
-                    );
-                  },
+                  onPressed: () => _completeOnboarding(context),
                   child: const Text(
                     "Skip",
                     style: TextStyle(color: Colors.red, fontSize: 16),
@@ -45,12 +51,7 @@ class OnboardingScreen extends StatelessWidget {
                     backgroundColor: Colors.red,
                     foregroundColor: Colors.white,
                   ),
-                  onPressed: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (_) => LoginScreen()),
-                    );
-                  },
+                  onPressed: () => _completeOnboarding(context),
                   child: const Text("Next"),
                 ),
               ],

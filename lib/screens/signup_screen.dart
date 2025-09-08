@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter/services.dart';
 import 'dart:io';
 import 'customer_home.dart' as customer_home;
 import 'driver_home.dart' as driver_home;
@@ -181,31 +182,44 @@ class _SignupScreenState extends State<SignupScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(file != null ? "Selected" : label),
-            Icon(Icons.upload_file),
+            file != null
+                ? Row(
+                    children: [
+                      Icon(Icons.check_circle, color: Colors.green),
+                      SizedBox(width: 8),
+                      Text("Selected"),
+                    ],
+                  )
+                : Text(label),
+            Icon(Icons.upload_file, color: Colors.grey),
           ],
         ),
       ),
     );
   }
 
-  // ✅ Add buildTextField method here
   Widget buildTextField(
     String label,
     TextEditingController controller, {
     bool obscure = false,
+    List<TextInputFormatter>? inputFormatters,
+    VoidCallback? onTap,
+    bool readOnly = false,
   }) {
     return Container(
       margin: EdgeInsets.symmetric(vertical: 8),
       child: TextFormField(
         controller: controller,
         obscureText: obscure,
+        readOnly: readOnly,
+        inputFormatters: inputFormatters,
         validator: (value) {
           if (value == null || value.isEmpty) {
             return 'Please enter $label';
           }
           return null;
         },
+        onTap: onTap,
         decoration: InputDecoration(
           labelText: label,
           filled: true,
@@ -216,118 +230,168 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
+  Future<void> _pickDOB() async {
+    DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: DateTime(2000),
+      firstDate: DateTime(1950),
+      lastDate: DateTime.now(),
+    );
+    if (pickedDate != null) {
+      dobController.text =
+          "${pickedDate.day}-${pickedDate.month}-${pickedDate.year}";
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Color(0xffFF0101),
-      appBar: AppBar(
-        title: Text("Sign Up"),
-        backgroundColor: Color(0xffFF0101),
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              children: [
-                // Role Selection
-                Row(
+    return Stack(
+      children: [
+        Scaffold(
+          backgroundColor: Color(0xffFF0101),
+          appBar: AppBar(
+            title: Text("Sign Up"),
+            backgroundColor: Color(0xffFF0101),
+            elevation: 0,
+          ),
+          body: SingleChildScrollView(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      "Role: ",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
+                    // Role Selection
+                    Row(
+                      children: [
+                        Text(
+                          "Role: ",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Radio(
+                          value: 'customer',
+                          groupValue: role,
+                          onChanged: (val) =>
+                              setState(() => role = val.toString()),
+                          activeColor: Colors.white,
+                        ),
+                        Text("Customer", style: TextStyle(color: Colors.white)),
+                        Radio(
+                          value: 'driver',
+                          groupValue: role,
+                          onChanged: (val) =>
+                              setState(() => role = val.toString()),
+                          activeColor: Colors.white,
+                        ),
+                        Text("Driver", style: TextStyle(color: Colors.white)),
+                      ],
+                    ),
+
+                    buildTextField("Full Name", nameController),
+                    if (role == 'driver') ...[
+                      buildTextField("Father Name", fatherNameController),
+                      buildTextField(
+                        "Date of Birth",
+                        dobController,
+                        readOnly: true,
+                        onTap: _pickDOB,
                       ),
+                      buildTextField(
+                        "CNIC Number",
+                        cnicController,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'[0-9\-]')),
+                          LengthLimitingTextInputFormatter(15),
+                        ],
+                      ),
+                      buildTextField("Current Address", addressController),
+                      DropdownButtonFormField(
+                        value: vehicleType,
+                        items: ['Car', 'Rickshaw', 'Bike']
+                            .map(
+                              (e) => DropdownMenuItem(value: e, child: Text(e)),
+                            )
+                            .toList(),
+                        onChanged: (val) =>
+                            setState(() => vehicleType = val.toString()),
+                        decoration: InputDecoration(
+                          labelText: "Vehicle Type",
+                          filled: true,
+                          fillColor: Colors.white,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                      buildTextField("License Number", licenseNumController),
+                      buildTextField(
+                        "${vehicleType} Registration Number",
+                        vehicleRegController,
+                      ),
+                      buildTextField(
+                        "${vehicleType} Model",
+                        vehicleModelController,
+                      ),
+                      if (vehicleType == 'Car')
+                        buildTextField("Car Color", vehicleColorController),
+                      if (vehicleType == 'Car')
+                        buildTextField("Car Year", vehicleYearController),
+                    ],
+
+                    buildTextField("Phone", phoneController),
+                    buildTextField("Email", emailController),
+                    buildTextField(
+                      "Password",
+                      passwordController,
+                      obscure: true,
                     ),
-                    Radio(
-                      value: 'customer',
-                      groupValue: role,
-                      onChanged: (val) => setState(() => role = val.toString()),
-                      activeColor: Colors.white,
+
+                    // File pickers
+                    buildFilePicker("CNIC Front", "cnicFront", cnicFront),
+                    buildFilePicker("CNIC Back", "cnicBack", cnicBack),
+                    if (role == 'driver') ...[
+                      buildFilePicker("Your Photo", "photo", photo),
+                      buildFilePicker(
+                        "Police Certificate",
+                        "policeCert",
+                        policeCert,
+                      ),
+                      buildFilePicker("Driving License", "license", licensePic),
+                    ],
+
+                    SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: signup,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Color(0xffFF0101),
+                        minimumSize: Size(double.infinity, 50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text("Sign Up", style: TextStyle(fontSize: 18)),
                     ),
-                    Text("Customer", style: TextStyle(color: Colors.white)),
-                    Radio(
-                      value: 'driver',
-                      groupValue: role,
-                      onChanged: (val) => setState(() => role = val.toString()),
-                      activeColor: Colors.white,
-                    ),
-                    Text("Driver", style: TextStyle(color: Colors.white)),
                   ],
                 ),
-                buildTextField("Full Name", nameController),
-                if (role == 'driver') ...[
-                  buildTextField("Father Name", fatherNameController),
-                  buildTextField("Date of Birth", dobController),
-                  buildTextField("CNIC Number", cnicController),
-                  buildTextField("Current Address", addressController),
-                  DropdownButtonFormField(
-                    value: vehicleType,
-                    items: ['Car', 'Rickshaw', 'Bike']
-                        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                        .toList(),
-                    onChanged: (val) =>
-                        setState(() => vehicleType = val.toString()),
-                    decoration: InputDecoration(
-                      labelText: "Vehicle Type",
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  buildTextField("License Number", licenseNumController),
-                  buildTextField(
-                    "${vehicleType} Registration Number",
-                    vehicleRegController,
-                  ),
-                  buildTextField(
-                    "${vehicleType} Model",
-                    vehicleModelController,
-                  ),
-                  if (vehicleType == 'Car')
-                    buildTextField("Car Color", vehicleColorController),
-                  if (vehicleType == 'Car')
-                    buildTextField("Car Year", vehicleYearController),
-                ],
-                buildTextField("Phone", phoneController),
-                buildTextField("Email", emailController),
-                buildTextField("Password", passwordController, obscure: true),
-                buildFilePicker("CNIC Front", "cnicFront", cnicFront),
-                buildFilePicker("CNIC Back", "cnicBack", cnicBack),
-                if (role == 'driver') ...[
-                  buildFilePicker("Your Photo", "photo", photo),
-                  buildFilePicker(
-                    "Police Certificate",
-                    "policeCert",
-                    policeCert,
-                  ),
-                  buildFilePicker("Driving License", "license", licensePic),
-                ],
-                SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: signup,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Color(0xffFF0101),
-                    minimumSize: Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: loading
-                      ? CircularProgressIndicator(color: Color(0xffFF0101))
-                      : Text("Sign Up", style: TextStyle(fontSize: 18)),
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
+
+        // Loading overlay
+        if (loading)
+          Container(
+            color: Colors.black54,
+            child: Center(
+              child: CircularProgressIndicator(color: Colors.white),
+            ),
+          ),
+      ],
     );
   }
 }

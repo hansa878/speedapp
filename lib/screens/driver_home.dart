@@ -7,6 +7,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:math';
 import 'dart:convert';
+import 'package:speedapp/screens/login_screen.dart';
+
 import 'package:http/http.dart' as http;
 
 // ---------------- Google Directions API ----------------
@@ -475,7 +477,13 @@ class _DriverProfileScreenState extends State<DriverProfileScreen> {
 
   Future<void> logout(BuildContext context) async {
     await FirebaseAuth.instance.signOut();
-    Navigator.pop(context);
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LoginScreen(),
+      ), // apka login screen ka widget
+      (route) => false,
+    );
   }
 
   @override
